@@ -29,11 +29,11 @@ function showAcademy(){
  document.querySelector('#academy .eyebrow').textContent=[academy?.city||'PRIZRENI',academy?.founded||2017].join(' • ');
  const cover=safeUrl(academy?.coverPhoto);document.querySelector('.hero').style.backgroundImage=cover?'linear-gradient(90deg,rgba(9,20,29,.95),rgba(9,20,29,.45)),url('+JSON.stringify(cover)+')':'';
  const grouped=new Map();const add=(c,g)=>{if(typeof c!=='string'||!c)return null;const key=c.toUpperCase().replace(/^FIRST_TEAM$/,'SENIOR')+(g?' – '+g:'');if(!grouped.has(key))grouped.set(key,[]);return grouped.get(key)};
- for(const c of coachRows||[])add(c.category,'');
+ for(const g of academy?.groups||[])add(g.category,g.subgroup);
  for(const t of trainingRows||[])add(t.category,t.subgroup);
  for(const a of academy?.athletes||[]){const names=add(a.category,a.subgroup);if(names&&typeof a.name==='string')names.push(a.name)}
  pending.hidden=grouped.size>0;
- for(const [group,names] of grouped){const card=document.createElement('article');card.className='card';const h=document.createElement('h3');h.textContent=group;card.append(h);for(const name of names){const p=document.createElement('p');p.textContent=name;card.append(p)}el.append(card)}
+ for(const [group,names] of [...grouped].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}))){const card=document.createElement('article');card.className='card';const h=document.createElement('h3');h.textContent=group;card.append(h);for(const name of names){const p=document.createElement('p');p.textContent=name;card.append(p)}el.append(card)}
 }
 async function loadTraining(){try{const r=await fetch(academyApi,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('API');const data=await r.json();academy=data;if(!Array.isArray(data.trainingSchedule))throw Error('schema');trainingRows=data.trainingSchedule.filter(t=>t&&typeof t.category==='string'&&Array.isArray(t.days)&&t.days.every(d=>Number.isInteger(d)&&d>=1&&d<=7)&&typeof t.start==='string'&&typeof t.end==='string');coachRows=Array.isArray(data.coaches)?data.coaches.filter(c=>c&&typeof c.name==='string'):[];trainingError=false;}catch{academy=null;trainingRows=null;coachRows=null;trainingError=true;}showTraining();showCoaches();showAcademy();}
 document.getElementById('tabs').addEventListener('click',showTraining);document.getElementById('lang').addEventListener('change',()=>{showTraining();showCoaches();showAcademy()});showTraining();showCoaches();loadTraining();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadTraining()});
